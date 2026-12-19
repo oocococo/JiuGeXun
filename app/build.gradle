@@ -1,0 +1,13 @@
+apply plugin: 'com.android.application'
+repositories { google(); mavenCentral() }
+android {
+    namespace 'cn.captainleo.pad'
+    compileSdk 36
+    defaultConfig {
+        minSdk 29
+        targetSdk 36
+        versionCode 20
+        versionName '0.19'
+    }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }

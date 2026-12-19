@@ -1,0 +1,14 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/smart_item" android:layout_width="0dp" android:layout_weight="1"
+    android:layout_height="match_parent" android:padding="@dimen/smart_cell_padding"
+    android:background="?android:attr/selectableItemBackground">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:gravity="center_horizontal" android:orientation="vertical">
+        <ImageView android:importantForAccessibility="no" android:id="@+id/smart_icon"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_weight="1" android:adjustViewBounds="true" android:scaleType="centerInside"/>
+        <TextView android:id="@+id/smart_label" android:layout_width="match_parent" android:layout_height="@dimen/smart_label_height"
+            android:textSize="11sp" android:singleLine="true" android:gravity="center" android:ellipsize="end"
+            android:shadowColor="#bb000000" android:shadowRadius="4" android:textColor="#ffffff"/>
+    </LinearLayout>
+</FrameLayout>

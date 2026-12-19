@@ -1,0 +1,8 @@
+<resources>
+    <!-- Keep the widget's caption visually empty without inheriting the application label. -->
+    <string name="widget_label" translatable="false">\u200B</string>
+    <string name="widget_description">九格寻 · 九宫格应用搜索</string>
+    <string name="test_key">识别为「%1$s」</string>
+    <string name="smart_description">智能常用 · 按使用习惯推荐应用，可与九格寻键盘联动</string>
+    <string name="smart_name">智能常用</string>
+</resources>

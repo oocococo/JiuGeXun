@@ -1,0 +1,30 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layoutDirection="ltr" android:background="@drawable/mask" android:clipToOutline="true"  android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop"/>
+    <ImageView android:id="@+id/skin" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k11" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k9" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k6" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k7" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k8" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+            <ImageView android:scaleType="fitCenter" android:id="@+id/k10" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground"/>
+        </LinearLayout>
+    </LinearLayout>
+    <!-- Transparent points measure screen-space extent without sharing the visible key views. -->
+    <FrameLayout android:id="@+id/pad_origin" android:layout_width="1px" android:layout_height="1px" android:layout_gravity="top|start" android:importantForAccessibility="no"/>
+    <FrameLayout android:id="@+id/pad_end" android:layout_width="1px" android:layout_height="1px" android:layout_gravity="bottom|end" android:importantForAccessibility="no"/>
+    <FrameLayout android:id="@+id/scale_point" android:importantForAccessibility="no"
+        android:layout_width="1px" android:layout_height="1px" android:layout_gravity="top|start"
+        android:layout_marginStart="@dimen/scale_dx" android:layout_marginTop="@dimen/scale_dy"/>
+</FrameLayout>

@@ -1,0 +1,8 @@
+<resources>
+    <dimen name="smart_padding">2dp</dimen>
+    <dimen name="smart_cell_padding">1dp</dimen>
+    <dimen name="smart_label_height">16dp</dimen>
+    <!-- Fixed layout-pixel distances between transparent launcher reference points. -->
+    <dimen name="scale_dx">96px</dimen>
+    <dimen name="scale_dy">64px</dimen>
+</resources>

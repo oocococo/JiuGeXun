@@ -1,0 +1,14 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="ltr" android:background="@drawable/mask" android:clipToOutline="true">
+    <ImageView android:importantForAccessibility="no" android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop"/>
+    <FrameLayout android:id="@+id/smart_content" android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:id="@+id/smart_grid" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="@dimen/smart_padding"/>
+        <TextView android:id="@+id/smart_hint" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="14sp" android:textColor="#ffffff" android:padding="6dp" android:text="@string/smart_name" android:shadowColor="#bb000000" android:shadowRadius="4"/>
+    </FrameLayout>
+    <FrameLayout android:id="@+id/smart_start" android:layout_width="1px" android:layout_height="1px" android:layout_gravity="top|start" android:importantForAccessibility="no"/>
+    <FrameLayout android:id="@+id/smart_end" android:layout_width="1px" android:layout_height="1px" android:layout_gravity="bottom|end" android:importantForAccessibility="no"/>
+    <FrameLayout android:id="@+id/scale_point" android:importantForAccessibility="no"
+        android:layout_width="1px" android:layout_height="1px" android:layout_gravity="top|start"
+        android:layout_marginStart="@dimen/scale_dx" android:layout_marginTop="@dimen/scale_dy"/>
+</FrameLayout>
