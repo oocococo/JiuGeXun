@@ -80,7 +80,23 @@ public class Search extends Ui {
       return;
     }
     observeLauncher(anchorIntent);
-    if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+    Window window = getWindow();
+    window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+    window.setStatusBarColor(Color.TRANSPARENT);
+    window.setNavigationBarColor(Color.TRANSPARENT);
+    WindowManager.LayoutParams wlp = window.getAttributes();
+    wlp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+    window.setAttributes(wlp);
+    window.setStatusBarContrastEnforced(false);
+    window.setNavigationBarContrastEnforced(false);
+    if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
+    else
+      window
+          .getDecorView()
+          .setSystemUiVisibility(
+              View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     // Lay out the targets and candidates before drawing the first frame. The root's
     // screen origin and insets are available once Android assigns it its actual size.
     root =
@@ -475,7 +491,7 @@ public class Search extends Ui {
           lp.height = spacing.rowEdge(grid, row + 1) - spacing.rowEdge(grid, row);
         }
       }
-      button.setContentDescription(Pad.LABELS[i] + " " + Pad.LETTERS[i]);
+      button.setContentDescription(PadGlyph.contentDescription(i, Pad.showLetters(this)));
       button.setOnClickListener(
           v -> {
             if (testing()) guide.test(v, key);

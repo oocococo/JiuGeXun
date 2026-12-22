@@ -1,0 +1,22 @@
+apply plugin: 'com.android.application'
+
+repositories { google(); mavenCentral() }
+
+android {
+    namespace 'cn.captainleo.pad.icons.minimal'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'cn.captainleo.pad.icons.minimal'
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName '0.20'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}

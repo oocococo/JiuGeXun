@@ -54,17 +54,17 @@ public class Main extends Ui {
     heading.addView(title("九格寻", 26), new LinearLayout.LayoutParams(0, -2, 1));
     pinButton = button("添加到桌面", true, this::pin);
     heading.addView(pinButton, -2, dp(44));
-    page.addView(heading, -1, dp(62));
+    page.addView(heading, -1, dp(54));
     previewHint = text("3 × 2 预览  ·  点按键盘试搜", 13, MUTED);
-    page.addView(previewHint, -1, dp(32));
+    page.addView(previewHint, -1, dp(28));
     preview = new FrameLayout(this);
     preview.setBackground(round(PREVIEW_SURFACE, 20));
     preview.setClipToOutline(true);
-    int size = Math.min(dp(300), getResources().getDisplayMetrics().widthPixels - dp(44));
+    int size = Math.min(dp(288), getResources().getDisplayMetrics().widthPixels - dp(44));
     page.addView(preview, size, size * 2 / 3);
     tabs = new LinearLayout(this);
     tabs.setGravity(Gravity.CENTER);
-    page.addView(tabs, -1, dp(72));
+    page.addView(tabs, -1, dp(60));
     body = column();
     body.setPadding(dp(14), dp(8), dp(14), dp(14));
     body.setBackground(round(Color.WHITE, 22));
@@ -90,7 +90,7 @@ public class Main extends Ui {
   protected void onResume() {
     super.onResume();
     setControlsVisible(true);
-    if (tab == 3) controls();
+    if (tab == 2 || tab == 3) controls();
     refresh();
   }
 
@@ -111,7 +111,7 @@ public class Main extends Ui {
   }
 
   private void choice(LinearLayout row, String name, boolean active, Runnable click) {
-    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1);
     lp.setMargins(dp(2), 0, dp(2), 0);
     row.addView(button(name, active, click), lp);
   }
@@ -119,7 +119,7 @@ public class Main extends Ui {
   private LinearLayout row() {
     LinearLayout r = new LinearLayout(this);
     r.setGravity(Gravity.CENTER);
-    body.addView(r, -1, dp(54));
+    body.addView(r, -1, dp(48));
     return r;
   }
 
@@ -143,11 +143,26 @@ public class Main extends Ui {
   private void refresh() {
     int request = ++previewRequest;
     preview.removeAllViews();
+    boolean smartPreview = tab == 2 || tab == 3;
+    int padStyle = PadGlyph.clampStyle(pref.getInt("style", 0));
+    boolean lightInkPad =
+        !smartPreview
+            && (padStyle == PadGlyph.STYLE_MIST || padStyle == PadGlyph.STYLE_MINIMAL)
+            && Pad.backgroundAlpha(this) < 120;
+    boolean minimalSurface =
+        (smartPreview && IconStyle.mode(this) != IconStyle.MODE_COLOR && Pad.backgroundAlpha(this) < 120)
+            || lightInkPad;
+    preview.setBackground(round(minimalSurface ? 0xff2b4557 : PREVIEW_SURFACE, 20));
     pinButton.setText(tab == 3 ? "添加常用挂件" : "添加键盘挂件");
-    preview.getLayoutParams().height = tab == 3 ? dp(168) : preview.getLayoutParams().width * 2 / 3;
-    previewHint.setText(tab == 3 ? "智能常用  ·  4 × 2 预览" : "3 × 2 预览  ·  点按键盘试搜");
-    if (tab == 3) {
-      preview.addView(text("正在整理推荐…", 14, INK), -1, -1);
+    preview.getLayoutParams().height = smartPreview ? dp(168) : preview.getLayoutParams().width * 2 / 3;
+    previewHint.setText(
+        tab == 2
+            ? "图标效果实时预览  ·  切换即同步桌面"
+            : tab == 3
+                ? "智能常用  ·  4 × 2 预览"
+                : "3 × 2 预览  ·  点按键盘试搜");
+    if (smartPreview) {
+      preview.addView(text("正在整理推荐…", 14, minimalSurface ? Color.WHITE : INK), -1, -1);
       Smart.refresh(
           this,
           apps -> {
@@ -189,30 +204,35 @@ public class Main extends Ui {
 
   private void change(SharedPreferences.Editor e) {
     e.apply();
+    if (tab == 2) Apps.clearIcons();
     refresh();
     controls();
   }
 
-  private void slider(String name, String key, int target) {
+  private void slider(String name, String key, int target, int min, int max, int initial) {
     TextView label = title("", 14);
-    body.addView(label, -1, dp(36));
+    body.addView(label, -1, dp(34));
     SeekBar bar = new SeekBar(this);
-    bar.setMax(100);
-    bar.setProgress(pref.getInt(key, 100));
-    label.setText(name + "不透明度    " + bar.getProgress() + "%");
+    bar.setContentDescription(name + "不透明度");
+    bar.setMax(max - min);
+    int clamped = Math.max(min, Math.min(max, initial));
+    bar.setProgress(clamped - min);
+    label.setText(name + "不透明度    " + clamped + "%");
     bar.setOnSeekBarChangeListener(
         new SeekBar.OnSeekBarChangeListener() {
-          public void onProgressChanged(SeekBar b, int i, boolean user) {
+          public void onProgressChanged(SeekBar b, int raw, boolean user) {
             if (!user) return;
-            label.setText(name + "不透明度    " + i + "%");
+            int percent = raw + min;
+            label.setText(name + "不透明度    " + percent + "%");
+            int alpha = Math.round(percent * 255f / 100f);
             ImageView layer = preview.findViewById(target);
             if (layer != null) {
-              layer.setImageAlpha(i * 255 / 100);
+              layer.setImageAlpha(alpha);
               if (target == R.id.skin)
                 for (int id : Pad.KEYS)
-                  ((ImageView) preview.findViewById(id)).setImageAlpha(i * 255 / 100);
+                  ((ImageView) preview.findViewById(id)).setImageAlpha(alpha);
             }
-            pref.edit().putInt(key, i).apply();
+            pref.edit().putInt(key, percent).apply();
             schedule();
           }
 
@@ -234,7 +254,7 @@ public class Main extends Ui {
           names[i],
           tab == i,
           () -> {
-            boolean switchPreview = tab == 3 || n == 3;
+            boolean switchPreview = (tab >= 2) != (n >= 2) || tab == 2 || n == 2;
             tab = n;
             controls();
             if (switchPreview) refresh();
@@ -264,9 +284,9 @@ public class Main extends Ui {
         r.addView(swatch, lp);
       }
       body.addView(button("选择背景图并裁剪  ·  1∶1", false, () -> pick()), -1, dp(44));
-      slider("背景", "bgAlpha", R.id.bg);
+      slider("背景", "bgAlpha", R.id.bg, 0, 100, pref.getInt("bgAlpha", 100));
     } else {
-      body.addView(title("按键皮肤", 16), -1, dp(40));
+      body.addView(title("按键皮肤", 16), -1, dp(36));
       String[] styles = {"薄雾", "奶油", "夜幕", "极简"};
       for (int j = 0; j < 2; j++) {
         LinearLayout r = row();
@@ -279,13 +299,32 @@ public class Main extends Ui {
               () -> change(pref.edit().putInt("style", n)));
         }
       }
-      slider("键盘", "keysAlpha", R.id.skin);
-      body.addView(title("桌面按键", 16), -1, dp(40));
+      body.addView(title("按键显示", 16), -1, dp(34));
+      LinearLayout displayRow = row();
+      boolean showLetters = Pad.showLetters(this);
+      choice(
+          displayRow,
+          "仅数字",
+          !showLetters,
+          () -> change(pref.edit().putBoolean(PadGlyph.PREF_SHOW_LETTERS, false)));
+      choice(
+          displayRow,
+          "带字母",
+          showLetters,
+          () -> change(pref.edit().putBoolean(PadGlyph.PREF_SHOW_LETTERS, true)));
+      slider(
+          "键盘",
+          PadGlyph.PREF_KEYS_ALPHA,
+          R.id.skin,
+          PadGlyph.MIN_KEYS_ALPHA,
+          PadGlyph.MAX_KEYS_ALPHA,
+          Pad.keysAlphaPercent(this));
+      body.addView(title("桌面按键", 16), -1, dp(36));
       TextView hint = text("键盘会自动适应挂件大小。若点到相邻的键，可单独校准这个挂件。", 14, MUTED);
       hint.setGravity(Gravity.START);
-      hint.setPadding(0, 0, 0, dp(12));
+      hint.setPadding(0, 0, 0, dp(10));
       body.addView(hint, -1, -2);
-      body.addView(button("查看校准步骤", false, this::showCalibration), -1, dp(48));
+      body.addView(button("查看校准步骤", false, this::showCalibration), -1, dp(46));
     }
   }
 
@@ -400,7 +439,49 @@ public class Main extends Ui {
             .putBoolean("smoothCorners", mode == IconStyle.SMOOTH));
   }
 
-  private void iconSize(ImageView sample) {
+  private void bindIconSample(LinearLayout strip, int iconDp, int alphaPercent) {
+    strip.removeAllViews();
+    int iconMode = IconStyle.mode(this);
+    int shape = IconStyle.shape(this);
+    int px = dp(iconDp);
+    if (iconMode == IconStyle.MODE_COLOR) {
+      ImageView sample = new ImageView(this);
+      sample.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+      sample.setImageBitmap(Apps.iconBitmap(getDrawable(R.drawable.icon), px, shape));
+      strip.addView(sample, -1, dp(76));
+      return;
+    }
+    String pack = IconStyle.pack(this);
+    String[] keys = MinimalGlyphs.sampleKeys();
+    String[] sampleComponents = {
+      "com.tencent.mm/com.tencent.mm.ui.LauncherUI",
+      "com.xingin.xhs/com.xingin.xhs.index.v2.IndexActivityV2",
+      "com.android.settings/com.android.settings.Settings",
+      "com.autonavi.minimap/com.autonavi.map.activity.SplashActivity",
+      "com.android.gallery3d/com.android.gallery3d.app.GalleryActivity"
+    };
+    int previewPx = dp(Math.min(iconDp, 46));
+    for (int i = 0; i < keys.length; i++) {
+      ImageView iv = new ImageView(this);
+      iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+      Bitmap b = null;
+      if (iconMode == IconStyle.MODE_PACK && !pack.isEmpty()) {
+        android.graphics.drawable.Drawable ext = IconPack.loadDrawable(this, pack, sampleComponents[i]);
+        if (ext != null) b = MinimalIcon.renderExternalPack(ext, previewPx, alphaPercent);
+      }
+      if (b == null) {
+        int res = MinimalGlyphs.drawableRes(keys[i]);
+        b =
+            res != 0
+                ? MinimalIcon.renderVector(getDrawable(res), previewPx, alphaPercent)
+                : MinimalIcon.fromDrawable(getDrawable(R.drawable.icon), previewPx, alphaPercent);
+      }
+      iv.setImageBitmap(b);
+      strip.addView(iv, new LinearLayout.LayoutParams(0, dp(56), 1));
+    }
+  }
+
+  private void iconSize(LinearLayout sampleStrip) {
     int size = IconStyle.size(this);
     String name = "图标大小";
     TextView label = title(name + "    " + size + " dp", 14);
@@ -415,10 +496,37 @@ public class Main extends Ui {
             if (!user) return;
             int size = value + IconStyle.MIN_DP;
             label.setText(name + "    " + size + " dp");
-            sample.setImageBitmap(
-                Apps.iconBitmap(
-                    getDrawable(R.drawable.icon), dp(size), IconStyle.shape(Main.this)));
+            bindIconSample(sampleStrip, size, IconStyle.alpha(Main.this));
             pref.edit().putInt("idleIconDp", size).apply();
+            Apps.clearIcons();
+            schedule();
+          }
+
+          public void onStartTrackingTouch(SeekBar b) {}
+
+          public void onStopTrackingTouch(SeekBar b) {}
+        });
+    body.addView(bar, -1, dp(42));
+  }
+
+  private void iconAlpha(LinearLayout sampleStrip) {
+    int alpha = IconStyle.alpha(this);
+    String name = "图标不透明度";
+    TextView label = title(name + "    " + alpha + "%", 14);
+    body.addView(label, -1, dp(32));
+    SeekBar bar = new SeekBar(this);
+    bar.setContentDescription(name);
+    bar.setMax(IconStyle.MAX_ALPHA - IconStyle.MIN_ALPHA);
+    bar.setProgress(alpha - IconStyle.MIN_ALPHA);
+    bar.setOnSeekBarChangeListener(
+        new SeekBar.OnSeekBarChangeListener() {
+          public void onProgressChanged(SeekBar b, int value, boolean user) {
+            if (!user) return;
+            int next = value + IconStyle.MIN_ALPHA;
+            label.setText(name + "    " + next + "%");
+            bindIconSample(sampleStrip, IconStyle.size(Main.this), next);
+            pref.edit().putInt("iconAlpha", next).apply();
+            Apps.clearIcons();
             schedule();
           }
 
@@ -430,22 +538,101 @@ public class Main extends Ui {
   }
 
   private void iconSettings() {
-    int mode = IconStyle.shape(this);
-    body.addView(title("常用与搜索图标", 16), -1, dp(36));
-    LinearLayout r = row();
-    choice(r, "系统", mode == IconStyle.SYSTEM, () -> shape(IconStyle.SYSTEM));
-    choice(r, "柔和圆角", mode == IconStyle.SMOOTH, () -> shape(IconStyle.SMOOTH));
-    choice(r, "自定义", mode >= 0, () -> shape(pref.getInt("corner", 22)));
-    ImageView sample = new ImageView(this);
-    sample.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-    sample.setImageBitmap(
-        Apps.iconBitmap(getDrawable(R.drawable.icon), dp(IconStyle.size(this)), mode));
-    body.addView(sample, -1, dp(78));
-    if (mode == IconStyle.SMOOTH) hint("参考 vivo 桌面轮廓，其他主题可选「自定义」。");
-    if (mode == IconStyle.SYSTEM) hint("系统图标形状可能与桌面主题不同，可试试「柔和圆角」。");
-    iconSize(sample);
-    hint("常用和搜索共用图标大小。格子较小时会自动缩小，可在「常用」中选「只看图标」腾出空间。");
-    if (mode < 0) return;
+    java.util.List<IconPack.Info> packs = IconPack.discover(this);
+    int iconMode = IconStyle.mode(this);
+    String activePack = IconStyle.pack(this);
+    if (iconMode == IconStyle.MODE_PACK && packs.isEmpty()) iconMode = IconStyle.MODE_MINIMAL;
+
+    body.addView(title("图标风格", 16), -1, dp(36));
+    LinearLayout styleRow = row();
+    choice(
+        styleRow,
+        "原色",
+        iconMode == IconStyle.MODE_COLOR,
+        () -> change(pref.edit().putInt("iconMode", IconStyle.MODE_COLOR)));
+    choice(
+        styleRow,
+        "极简透明",
+        iconMode == IconStyle.MODE_MINIMAL,
+        () -> change(pref.edit().putInt("iconMode", IconStyle.MODE_MINIMAL)));
+    if (!packs.isEmpty()) {
+      String defaultPack = activePack.isEmpty() ? packs.get(0).pkg : activePack;
+      choice(
+          styleRow,
+          "图标包",
+          iconMode == IconStyle.MODE_PACK,
+          () ->
+              change(
+                  pref.edit()
+                      .putInt("iconMode", IconStyle.MODE_PACK)
+                      .putString("iconPack", defaultPack)));
+    }
+
+    LinearLayout sampleStrip = new LinearLayout(this);
+    sampleStrip.setGravity(Gravity.CENTER);
+    sampleStrip.setPadding(dp(10), dp(10), dp(10), dp(10));
+    if (iconMode != IconStyle.MODE_COLOR) {
+      android.graphics.drawable.GradientDrawable backdrop =
+          new android.graphics.drawable.GradientDrawable(
+              android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+              new int[] {0xffeb9b25, 0xff223c58});
+      backdrop.setCornerRadius(dp(16));
+      sampleStrip.setBackground(backdrop);
+    }
+    bindIconSample(sampleStrip, IconStyle.size(this), IconStyle.alpha(this));
+    LinearLayout.LayoutParams stripLp = new LinearLayout.LayoutParams(-1, dp(76));
+    stripLp.setMargins(0, dp(4), 0, dp(6));
+    body.addView(sampleStrip, stripLp);
+
+    if (iconMode == IconStyle.MODE_MINIMAL) {
+      hint("纯白极简符号直接浮于壁纸，无彩色底块；内置 50+ 高频矢量图标，未收录应用自动智能提取纯白轮廓。");
+      iconAlpha(sampleStrip);
+    } else if (iconMode == IconStyle.MODE_PACK) {
+      body.addView(title("已安装图标包", 15), -1, dp(34));
+      for (IconPack.Info pack : packs) {
+        boolean selected = pack.pkg.equals(activePack);
+        TextView item =
+            button(
+                (selected ? "✓  " : "") + pack.label,
+                selected,
+                () ->
+                    change(
+                        pref.edit()
+                            .putInt("iconMode", IconStyle.MODE_PACK)
+                            .putString("iconPack", pack.pkg)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(44));
+        lp.setMargins(0, dp(2), 0, dp(4));
+        body.addView(item, lp);
+      }
+      boolean fallbackMin = IconStyle.packFallbackMinimal(this);
+      body.addView(title("未收录应用回退", 14), -1, dp(32));
+      LinearLayout fb = row();
+      choice(
+          fb,
+          "极简符号",
+          fallbackMin,
+          () -> change(pref.edit().putBoolean("packFallbackMinimal", true)));
+      choice(
+          fb,
+          "原色图标",
+          !fallbackMin,
+          () -> change(pref.edit().putBoolean("packFallbackMinimal", false)));
+      iconAlpha(sampleStrip);
+    } else {
+      int mode = IconStyle.shape(this);
+      body.addView(title("图标形状", 15), -1, dp(34));
+      LinearLayout r = row();
+      choice(r, "系统", mode == IconStyle.SYSTEM, () -> shape(IconStyle.SYSTEM));
+      choice(r, "柔和圆角", mode == IconStyle.SMOOTH, () -> shape(IconStyle.SMOOTH));
+      choice(r, "自定义", mode >= 0, () -> shape(pref.getInt("corner", 22)));
+      if (mode == IconStyle.SMOOTH) hint("参考 vivo 桌面轮廓，其他主题可选「自定义」。");
+      if (mode == IconStyle.SYSTEM) hint("系统图标形状可能与桌面主题不同，可试试「柔和圆角」。");
+    }
+
+    iconSize(sampleStrip);
+    hint("常用和搜索共用图标风格与大小。格子较小时会自动缩小，可在「常用」中选「只看图标」腾出空间。");
+
+    if (iconMode != IconStyle.MODE_COLOR || IconStyle.shape(this) < 0) return;
     TextView value = title("圆角半径    " + pref.getInt("corner", 22) + "%", 14);
     body.addView(value, -1, dp(36));
     SeekBar bar = new SeekBar(this);
@@ -456,9 +643,9 @@ public class Main extends Ui {
           public void onProgressChanged(SeekBar b, int i, boolean user) {
             if (!user) return;
             value.setText("圆角半径    " + i + "%");
-            sample.setImageBitmap(
-                Apps.iconBitmap(getDrawable(R.drawable.icon), dp(IconStyle.size(Main.this)), i));
             pref.edit().putInt("corner", i).apply();
+            bindIconSample(sampleStrip, IconStyle.size(Main.this), IconStyle.alpha(Main.this));
+            Apps.clearIcons();
             schedule();
           }
 

@@ -6,7 +6,60 @@ import android.os.Build;
 
 final class IconStyle {
   static final int SYSTEM = -1, SMOOTH = -2;
+  static final int MODE_COLOR = 0, MODE_MINIMAL = 1, MODE_PACK = 2;
+  static final int DEFAULT_ALPHA = 90, MIN_ALPHA = 40, MAX_ALPHA = 100;
   static final int LEGACY_SEARCH_DP = 54, DEFAULT_DP = 62, MIN_DP = 40, MAX_DP = 72;
+
+  static int mode(Context c) {
+    SharedPreferences p = Pad.prefs(c);
+    int m = p.getInt("iconMode", MODE_COLOR);
+    if (m == MODE_PACK && pack(c).isEmpty()) return MODE_MINIMAL;
+    return m == MODE_MINIMAL || m == MODE_PACK ? m : MODE_COLOR;
+  }
+
+  static int alpha(Context c) {
+    return clampAlpha(Pad.prefs(c).getInt("iconAlpha", DEFAULT_ALPHA));
+  }
+
+  static int clampAlpha(int percent) {
+    return Math.max(MIN_ALPHA, Math.min(MAX_ALPHA, percent));
+  }
+
+  static String pack(Context c) {
+    String pkg = Pad.prefs(c).getString("iconPack", "");
+    return pkg == null ? "" : pkg.trim();
+  }
+
+  static boolean packFallbackMinimal(Context c) {
+    return Pad.prefs(c).getBoolean("packFallbackMinimal", true);
+  }
+
+  static String cacheKey(
+      String id,
+      int size,
+      int mode,
+      int shape,
+      int alpha,
+      String pack,
+      boolean packFallbackMinimal,
+      int uiMode) {
+    String safePack = pack == null ? "" : pack;
+    return id
+        + ":"
+        + size
+        + ":"
+        + mode
+        + ":"
+        + shape
+        + ":"
+        + clampAlpha(alpha)
+        + ":"
+        + safePack
+        + ":"
+        + (packFallbackMinimal ? 1 : 0)
+        + ":"
+        + uiMode;
+  }
 
   static int shape(Context c) {
     SharedPreferences p = Pad.prefs(c);

@@ -86,19 +86,62 @@ final class Apps {
 
   static void clearIcons() {
     Icons.cache.evictAll();
+    IconPack.clearCache();
   }
 
   Bitmap icon(Context c, int dp) {
     int size = Math.max(1, Math.round(dp * c.getResources().getDisplayMetrics().density));
+    int mode = IconStyle.mode(c);
     int radius = IconStyle.shape(c);
-    String key = id + ":" + size + ":" + radius + ":" + c.getResources().getConfiguration().uiMode;
+    int alpha = IconStyle.alpha(c);
+    String pack = mode == IconStyle.MODE_PACK ? IconStyle.pack(c) : "";
+    boolean fallbackMinimal = IconStyle.packFallbackMinimal(c);
+    String key =
+        IconStyle.cacheKey(
+            id,
+            size,
+            mode,
+            radius,
+            alpha,
+            pack,
+            fallbackMinimal,
+            c.getResources().getConfiguration().uiMode);
     Bitmap cached = Icons.cache.get(key);
     if (cached != null) return cached;
+    Bitmap bitmap = renderIcon(c, size, mode, radius, alpha, pack, fallbackMinimal);
+    Icons.cache.put(key, bitmap);
+    return bitmap;
+  }
+
+  private Bitmap renderIcon(
+      Context c,
+      int size,
+      int mode,
+      int radius,
+      int alpha,
+      String pack,
+      boolean fallbackMinimal) {
+    if (mode == IconStyle.MODE_PACK && !pack.isEmpty()) {
+      Drawable ext = IconPack.loadDrawable(c, pack, id);
+      if (ext != null) return MinimalIcon.renderExternalPack(ext, size, alpha);
+      if (fallbackMinimal) return renderMinimal(c, size, alpha);
+    } else if (mode == IconStyle.MODE_MINIMAL) {
+      return renderMinimal(c, size, alpha);
+    }
     try {
       Drawable d = c.getPackageManager().getActivityIcon(ComponentName.unflattenFromString(id));
-      Bitmap bitmap = iconBitmap(d, size, radius);
-      Icons.cache.put(key, bitmap);
-      return bitmap;
+      return iconBitmap(d, size, radius);
+    } catch (PackageManager.NameNotFoundException ignored) {
+      return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+    }
+  }
+
+  private Bitmap renderMinimal(Context c, int size, int alpha) {
+    Drawable curated = MinimalGlyphs.load(c, id);
+    if (curated != null) return MinimalIcon.renderVector(curated, size, alpha);
+    try {
+      Drawable d = c.getPackageManager().getActivityIcon(ComponentName.unflattenFromString(id));
+      return MinimalIcon.fromDrawable(d, size, alpha);
     } catch (PackageManager.NameNotFoundException ignored) {
       return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
     }

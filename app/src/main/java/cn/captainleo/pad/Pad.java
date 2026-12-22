@@ -41,37 +41,50 @@ public class Pad extends AppWidgetProvider {
     return b;
   }
 
-  private static Bitmap glyph(int i, int style, Grid grid, int widthDp) {
-    boolean compact = grid == Grid.COMPACT;
-    boolean stacked = !compact && widthDp > 0 && widthDp < 245;
-    Bitmap b =
-        Bitmap.createBitmap(stacked ? 160 : 240, stacked ? 132 : 110, Bitmap.Config.ARGB_8888);
+  static boolean showLetters(Context c) {
+    return prefs(c).getBoolean(PadGlyph.PREF_SHOW_LETTERS, PadGlyph.DEFAULT_SHOW_LETTERS);
+  }
+
+  static int keysAlphaPercent(Context c) {
+    return PadGlyph.clampKeysAlpha(
+        prefs(c).getInt(PadGlyph.PREF_KEYS_ALPHA, PadGlyph.DEFAULT_KEYS_ALPHA));
+  }
+
+  private static Bitmap glyph(int i, int style, Grid grid, int widthDp, boolean showLetters) {
+    PadGlyph.Spec spec = PadGlyph.spec(i, style, grid, widthDp, showLetters);
+    Bitmap b = Bitmap.createBitmap(spec.width, spec.height, Bitmap.Config.ARGB_8888);
     Canvas canvas = new Canvas(b);
     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    p.setTextAlign(Paint.Align.CENTER);
-    int[] inks = {Color.WHITE, 0xff353326, 0xffe8e2ff, Color.WHITE};
-    p.setColor(inks[style]);
-    if (style == 0 || style == 3) p.setShadowLayer(4, 0, 1, 0x88000000);
-    boolean small = i == 9 || i == 11;
-    p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-    if (stacked) {
-      boolean hasLetters = !LETTERS[i].isEmpty();
-      p.setTextSize(small ? 50 : 70);
-      canvas.drawText(LABELS[i], 80, (hasLetters ? 44 : 66) - (p.ascent() + p.descent()) / 2, p);
-      if (hasLetters) {
-        p.setTextSize(36);
-        canvas.drawText(LETTERS[i], 80, 96 - (p.ascent() + p.descent()) / 2, p);
+    p.setColor(spec.color);
+    if (spec.hasShadow) p.setShadowLayer(spec.shadowRadius, 0, spec.shadowDy, spec.shadowColor);
+
+    if (spec.kind != PadGlyph.Kind.DIGIT) {
+      p.setStyle(Paint.Style.STROKE);
+      p.setStrokeCap(Paint.Cap.ROUND);
+      p.setStrokeJoin(Paint.Join.ROUND);
+      for (PadGlyph.Stroke s : spec.strokes) {
+        p.setStrokeWidth(s.width);
+        Path path = new Path();
+        path.moveTo(s.xs[0], s.ys[0]);
+        for (int k = 1; k < s.xs.length; k++) path.lineTo(s.xs[k], s.ys[k]);
+        if (s.closed) path.close();
+        canvas.drawPath(path, p);
       }
       return b;
     }
-    p.setTextSize(small ? (compact ? 50 : 32) : (compact ? 68 : 56));
-    canvas.drawText(
-        LABELS[i],
-        LETTERS[i].isEmpty() ? 120 : (compact ? 55 : 79),
-        55 - (p.ascent() + p.descent()) / 2,
-        p);
-    p.setTextSize(compact ? 39 : 24);
-    canvas.drawText(LETTERS[i], compact ? 149 : 153, 55 - (p.ascent() + p.descent()) / 2, p);
+
+    p.setTextAlign(Paint.Align.CENTER);
+    p.setTypeface(Typeface.create(Typeface.SANS_SERIF, spec.fontWeight, false));
+    p.setTextSize(spec.digitSize);
+    canvas.drawText(spec.digit, spec.digitX, spec.digitY - (p.ascent() + p.descent()) / 2f, p);
+    if (!spec.letters.isEmpty()) {
+      p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+      p.setTextSize(spec.lettersSize);
+      p.setLetterSpacing(spec.lettersSpacing);
+      p.setAlpha(spec.lettersAlpha);
+      canvas.drawText(
+          spec.letters, spec.lettersX, spec.lettersY - (p.ascent() + p.descent()) / 2f, p);
+    }
     return b;
   }
 
@@ -105,16 +118,19 @@ public class Pad extends AppWidgetProvider {
 
   private static RemoteViews views(Context c, Grid grid, int widgetId, int widthDp, int heightDp) {
     SharedPreferences p = prefs(c);
+    int style = PadGlyph.clampStyle(p.getInt("style", 0));
+    boolean showLetters = showLetters(c);
+    int keysAlpha = PadGlyph.alphaByte(keysAlphaPercent(c));
     RemoteViews r =
         new RemoteViews(
             c.getPackageName(), grid == Grid.COMPACT ? R.layout.pad_compact : R.layout.pad);
     r.setImageViewBitmap(R.id.bg, background(c));
-    r.setImageViewBitmap(R.id.skin, keyboard(p.getInt("style", 0), grid));
+    r.setImageViewBitmap(R.id.skin, keyboard(style, grid));
     r.setInt(R.id.bg, "setImageAlpha", backgroundAlpha(c));
-    r.setInt(R.id.skin, "setImageAlpha", p.getInt("keysAlpha", 100) * 255 / 100);
+    r.setInt(R.id.skin, "setImageAlpha", keysAlpha);
     for (int i = 0; i < 12; i++) {
-      r.setImageViewBitmap(KEYS[i], glyph(i, p.getInt("style", 0), grid, widthDp));
-      r.setInt(KEYS[i], "setImageAlpha", p.getInt("keysAlpha", 100) * 255 / 100);
+      r.setImageViewBitmap(KEYS[i], glyph(i, style, grid, widthDp, showLetters));
+      r.setInt(KEYS[i], "setImageAlpha", keysAlpha);
       Intent intent =
           new Intent(c, Search.class)
               .setIdentifier("pad-" + widgetId)
@@ -137,7 +153,7 @@ public class Pad extends AppWidgetProvider {
               .addSharedElement(R.id.pad_origin, ORIGIN)
               .addSharedElement(R.id.pad_end, END)
               .addSharedElement(R.id.scale_point, SCALE));
-      r.setContentDescription(KEYS[i], LABELS[i] + " " + LETTERS[i]);
+      r.setContentDescription(KEYS[i], PadGlyph.contentDescription(i, showLetters));
     }
     return r;
   }
