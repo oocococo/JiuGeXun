@@ -2,3 +2,11 @@ local.properties
 .gradle/
 **/build/
 .idea/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+captures/
+.DS_Store

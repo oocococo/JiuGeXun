@@ -1,0 +1,22 @@
+# Third-Party Notices
+
+This repository's original source code, resources, and documentation are licensed under the **MIT + NO CLAUDE License (MITNC-1.0)** (`LicenseRef-MITNC-1.0`). See [`LICENSE`](LICENSE) for full terms.
+
+The following third-party components and dependencies remain under their respective upstream licenses and are **not** relicensed under `MITNC-1.0`:
+
+## Gradle Wrapper
+- Files: `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle/wrapper/gradle-wrapper.properties`
+- License: Apache License 2.0 (`Apache-2.0`)
+- Upstream: https://github.com/gradle/gradle
+
+## JUnit 4 (test dependency only)
+- Artifact: `junit:junit:4.13.2`
+- Scope: `testImplementation` (not bundled in the Android APK)
+- License: Eclipse Public License 1.0 (`EPL-1.0`)
+- Upstream: https://github.com/junit-team/junit4
+
+## Runtime Dependencies
+This application has no third-party runtime dependencies; it uses only the Android SDK and Java standard library APIs.
+
+## Trademarks
+Third-party product, app, and brand names mentioned in documentation, compatibility checks, or test examples (including vivo, iQOO, OnePlus, WeChat/微信, Alipay/支付宝, Meituan/美团, Umetrip/航旅纵横, and Gemini) belong to their respective owners and are used solely for identification and illustrative purposes.

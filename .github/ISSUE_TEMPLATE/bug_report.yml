@@ -1,0 +1,77 @@
+name: Bug Report（问题反馈）
+description: 反馈按键偏移、挂件联动异常、显示错位或崩溃问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        桌面挂件的按键坐标和缩放高度依赖各厂商桌面行为。请尽量填写以下环境信息，方便排查复现。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 实际发生了什么？预期行为是什么？
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 添加键盘挂件（3×2 或其他尺寸）
+        2. 点击数字键 ...
+        3. 看到 ...
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: 九格寻版本
+      placeholder: 例如 0.19
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: 机型与系统版本
+      placeholder: 例如 vivo X200 / OriginOS 5 / Android 15
+    validations:
+      required: true
+
+  - type: input
+    id: launcher
+    attributes:
+      label: 桌面名称与版本
+      placeholder: 例如 系统桌面 / Nova Launcher / Lawnchair
+    validations:
+      required: true
+
+  - type: input
+    id: layout_info
+    attributes:
+      label: 挂件尺寸与屏幕设置
+      placeholder: 例如 键盘 3×2、常用 4×2、显示大小默认 / 较大
+    validations:
+      required: false
+
+  - type: dropdown
+    id: preview_repro
+    attributes:
+      label: 应用内「预览键盘」是否复现？
+      options:
+        - 未测试
+        - 仅桌面挂件复现
+        - 预览键盘也复现
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图或录屏（可选）
+      description: 请先遮挡隐私信息后再上传。

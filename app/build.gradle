@@ -1,13 +1,52 @@
 apply plugin: 'com.android.application'
+
 repositories { google(); mavenCentral() }
+
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def releaseStorePath = System.getenv('KEYSTORE_FILE') ?: keystoreProps.getProperty('storeFile')
+def releaseStorePassword = System.getenv('KEYSTORE_PASSWORD') ?: keystoreProps.getProperty('storePassword')
+def releaseKeyAlias = System.getenv('KEY_ALIAS') ?: keystoreProps.getProperty('keyAlias')
+def releaseKeyPassword = System.getenv('KEY_PASSWORD') ?: keystoreProps.getProperty('keyPassword')
+def releaseStoreFile = releaseStorePath ? rootProject.file(releaseStorePath) : null
+def hasReleaseSigning = releaseStoreFile != null && releaseStoreFile.exists() && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
 android {
     namespace 'cn.captainleo.pad'
     compileSdk 36
+
     defaultConfig {
+        applicationId 'cn.captainleo.pad'
         minSdk 29
         targetSdk 36
         versionCode 20
         versionName '0.19'
     }
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
 }
-dependencies { testImplementation 'junit:junit:4.13.2' }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
